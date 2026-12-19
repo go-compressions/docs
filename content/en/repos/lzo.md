@@ -42,8 +42,7 @@ w, err := lzo.NewWriterSize(&out, 64<<10) // another block size
 ```
 
 `NewWriter` and `NewWriterSize` write the container `lzop(1)` reads, and the one
-U-Boot reads for a uImage with `IH_COMP=lzo` (the consumer is
-`go-binfmt/fwimg`). Each block carries an Adler-32 of its data, and a block that
+U-Boot reads for a uImage with `IH_COMP=lzo`. Each block carries an Adler-32 of its data, and a block that
 does not shrink is stored.
 
 **`DefaultBlockSize` is 256 KiB because `lzop -d` refuses larger blocks** (it
@@ -110,10 +109,18 @@ lzop container round trip ok: 11000 bytes
 ## Decoding {#decoding}
 
 `DecodeBlock` (v0.4.0) decodes into your own buffer, at about 1.7× `liblzo2`
-single-core; it is the LZO decoder behind btrfs and squashfs. Input-driven
-allocations are bounded: output is capped at `DefaultMaxOutput` (1 GiB), with
-LZO1X's 255:1 expansion as the structural limit, and an excess is
-`ErrTooLarge`.
+single-core **on text** (other data was not measured); it is the LZO decoder
+behind btrfs and squashfs.
+
+Input-driven allocations are bounded, and each limit belongs to one API:
+
+- `Decompress(src, n)`: `n` above `DefaultMaxOutput` (1 GiB) is `ErrTooLarge`,
+  and `n` above 255 × `len(src)` (LZO1X's expansion limit) is `ErrCorrupt`,
+  both before anything is allocated.
+- `NewReader` has **no total cap** on a stream. It is bounded per block: a
+  block above 64 MiB is `ErrHeader`, as is a block whose uncompressed length
+  exceeds 255 × its compressed length, and the payload buffer grows with the
+  bytes that actually arrive.
 
 ## Tests {#tests}
 
