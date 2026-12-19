@@ -72,11 +72,11 @@ match finders, the fast and normal parsers, and the presets.
 
 ```go
 w, err := lzma.NewWriter(out)                        // preset 6: lc=3 lp=0 pb=2, 8 MiB dictionary
-w, err = lzma.NewWriterConfig(out, cfg)              // cfg from PresetWriterConfig, then adjusted
 
 cfg, err := lzma.PresetWriterConfig(9, true)         // preset 9e; the full config of a preset
 cfg.DictSize = 1 << 20                               // override the preset's dictionary
 cfg.LC, cfg.LP, cfg.PB = 0, 2, 0                     // lc/lp/pb as in xz --lzma1
+w, err = lzma.NewWriterConfig(out, cfg)              // a writer with the adjusted config
 
 _, err = w.Write(data)                               // may be called many times
 err = w.Close()                                      // writes the end marker; does not close out
@@ -84,7 +84,9 @@ err = w.Close()                                      // writes the end marker; d
 
 - **Presets 0 to 9, each with `Extreme`.** Presets 0 to 3 use the fast parser
   with a hash chain (`hc3`, `hc4`); 4 to 9 the normal parser with the binary
-  tree `bt4`. A non-zero `DictSize` overrides the preset's dictionary.
+  tree `bt4`. The extreme variants of 0 to 3 (0e to 3e) switch to the normal
+  parser with `bt4` too. A non-zero `DictSize` overrides the preset's
+  dictionary.
 - **A literal `WriterConfig{Preset: 9}` is refused** (`ErrWriterConfig`): it
   would silently mean lc=lp=pb=0. Build the config with `PresetWriterConfig` or
   `DefaultWriterConfig` and adjust it. Every out-of-range value is refused too,
@@ -138,10 +140,15 @@ check types are `ErrUnsupported`.
 ## Performance {#performance}
 
 Decode throughput against `ulikunitz/xz` and the C `xz -dc`, single core, is
-measured by `go run ./internal/benchxz` on a 64 MiB corpus and refuses to run
-above a 1-minute load of 8. The development machine stayed above 30, so **no
-figure is claimed yet**. The same holds for the `.lzma` encoder against
-`xz --format=lzma -T1`: not measured, no figure.
+measured by `go run ./internal/benchxz` on a 64 MiB corpus, in interleaved
+rounds, and the tool refuses to run above a 1-minute load of 8. The v0.4.0
+[README](https://github.com/go-compressions/xz/blob/v0.4.0/README.md#performance)
+publishes the figures with their conditions (measured on v0.3.1, an Apple M4
+Max, 1-minute load 5.6 to 5.8, 5 rounds): it states that the decoder is still
+slower than the C reference, an open performance defect. Read the ratios there
+rather than MB/s across runs; this page repeats no figure. The decoder was not
+re-measured for v0.4.0, and the `.lzma` encoder against `xz --format=lzma -T1`
+is not measured: no figure.
 
 ## License {#license}
 
