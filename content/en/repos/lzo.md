@@ -109,7 +109,7 @@ lzop container round trip ok: 11000 bytes
 ## Decoding {#decoding}
 
 `DecodeBlock` (v0.4.0) decodes into your own buffer, at about 1.7× `liblzo2`
-single-core **on text** (other data was not measured); it is the LZO decoder
+single-core **on text**; it is the LZO decoder
 behind btrfs and squashfs.
 
 Input-driven allocations are bounded, and each limit belongs to one API:
