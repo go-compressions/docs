@@ -11,7 +11,9 @@ weight: 70
 Pure-Go (`CGO=0`) **decoder** for `.xz`, raw **LZMA2** (7z, zip method 14) and
 `.lzma` ("LZMA alone"), whose memory follows the decoded data and not the sizes
 a header declares. It replaces the decode side of `github.com/ulikunitz/xz`:
-the API has the same shape, so a consumer swaps the import path.
+the API has the same shape, so a consumer swaps the import path. Since
+**v0.4.0** it also has an **encoder** for `.lzma` (see
+[The `.lzma` encoder](#lzma-encoder)); there is no LZMA2 or `.xz` writer yet.
 [Repository →](https://github.com/go-compressions/xz)
 
 ## Why {#why}
@@ -61,6 +63,59 @@ more is refused.
 Block sizes and Index counts are validated against what arrives and never used to
 size a buffer; the Index is checked with a running SHA-256 in constant memory.
 
+## The `.lzma` encoder {#lzma-encoder}
+
+Since v0.4.0, `lzma.NewWriter` writes the legacy `.lzma` ("LZMA alone") format,
+which U-Boot reads for uImage `-C lzma`. It is a port of the liblzma 5.8.4
+sources (0BSD), function by function: range encoder, the `hc3`, `hc4` and `bt4`
+match finders, the fast and normal parsers, and the presets.
+
+```go
+w, err := lzma.NewWriter(out)                        // preset 6: lc=3 lp=0 pb=2, 8 MiB dictionary
+
+cfg, err := lzma.PresetWriterConfig(9, true)         // preset 9e; the full config of a preset
+cfg.DictSize = 1 << 20                               // override the preset's dictionary
+cfg.LC, cfg.LP, cfg.PB = 0, 2, 0                     // lc/lp/pb as in xz --lzma1
+w, err = lzma.NewWriterConfig(out, cfg)              // a writer with the adjusted config
+
+_, err = w.Write(data)                               // may be called many times
+err = w.Close()                                      // writes the end marker; does not close out
+```
+
+- **Presets 0 to 9, each with `Extreme`.** Presets 0 to 3 use the fast parser
+  with a hash chain (`hc3`, `hc4`); 4 to 9 the normal parser with the binary
+  tree `bt4`. The extreme variants of 0 to 3 (0e to 3e) switch to the normal
+  parser with `bt4` too. A non-zero `DictSize` overrides the preset's
+  dictionary.
+- **A literal `WriterConfig{Preset: 9}` is refused** (`ErrWriterConfig`): it
+  would silently mean lc=lp=pb=0. Build the config with `PresetWriterConfig` or
+  `DefaultWriterConfig` and adjust it. Every out-of-range value is refused too,
+  with the range checked before any conversion to 32 bits.
+- **Byte-identical to `xz --format=lzma -T1`.** For the tested inputs the
+  output is the same bytes as xz 5.8.4 writes: presets 0 to 9 and the extreme
+  presets 0e, 3e, 6e and 9e, a set of non-default lc/lp/pb, and a 1.3 MiB input
+  through a 4 KiB dictionary so that the window moves. The other extreme
+  presets (1e, 2e, 4e, 5e, 7e, 8e) are not checked against xz. The check is
+  `TestWriterGolden` (SHA-256 sums of the xz output, committed) and
+  `TestWriterMatchesXZ` (runs `xz`, when it is installed).
+- **Bounded.** `DictSize` is 4 KiB to 1.5 GiB. The encoder allocates a window of
+  about 1.5 times the dictionary plus 512 KiB and the match-finder tables, in
+  all about 7.75 to 11.63 times the dictionary size (97.5 MB at preset 6,
+  705.7 MB at preset 9): a program that takes the dictionary size from
+  untrusted input must lower it itself. A size whose tables do not fit is
+  refused, not wrapped. `Write` hands the underlying writer pieces of about one
+  window, and reports `io.ErrShortWrite` if the writer drops bytes.
+- **Verification.** `FuzzWriterRoundTrip` (corpus committed) through the
+  encoder and the decoder; the encoder is inside the 100 % coverage gate; the
+  guards of the encoder were swept with mutation testing.
+
+**What it does not do yet.** No LZMA2 encoder and no `.xz` container writer: they
+are the next steps of
+[issue #11](https://github.com/go-compressions/xz/issues/11) and will reuse the
+same encoder. Only the match finders the presets name are implemented (hc3,
+hc4, bt4). Encoder speed against `xz` has **not been measured**: no figure is
+claimed.
+
 ## Container and filters {#filters}
 
 Stream header and footer, block headers, Index, Stream Padding, concatenated
@@ -85,9 +140,15 @@ check types are `ErrUnsupported`.
 ## Performance {#performance}
 
 Decode throughput against `ulikunitz/xz` and the C `xz -dc`, single core, is
-measured by `go run ./internal/benchxz` on a 64 MiB corpus and refuses to run
-above a 1-minute load of 8. The development machine stayed above 30, so **no
-figure is claimed yet**.
+measured by `go run ./internal/benchxz` on a 64 MiB corpus, in interleaved
+rounds, and the tool refuses to run above a 1-minute load of 8. The v0.4.0
+[README](https://github.com/go-compressions/xz/blob/v0.4.0/README.md#performance)
+publishes the figures with their conditions (measured on v0.3.1, an Apple M4
+Max, 1-minute load 5.6 to 5.8, 5 rounds): it states that the decoder is still
+slower than the C reference, an open performance defect. Read the ratios there
+rather than MB/s across runs; this page repeats no figure. The decoder was not
+re-measured for v0.4.0, and the `.lzma` encoder against `xz --format=lzma -T1`
+is not measured: no figure.
 
 ## License {#license}
 
