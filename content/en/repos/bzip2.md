@@ -82,23 +82,24 @@ compression profile. No input is slow any more: eight MiB of one byte, of period
 255, or of a Fibonacci word, compress in 23 to 185 ms.
 
 Compression time against v0.2.0 and against the reference `bzip2 -9` 1.0.8,
-medians of 7 interleaved rounds on one
-exclusive core (two hardware threads) of a shared build host, Go 1.27.5,
-1-minute load 7 to 9. A second copy of the new code, run as a control, stayed
-within 7 %. Times in ms:
+medians of 7 interleaved rounds on one core (CPUs 0 and 16, two hardware
+threads) of an AMD Ryzen 9 7950X, Go 1.27.5, 1-minute load about 7. A second
+copy of the new code, run as a control, stayed within 7 %. Times in ms:
 
 | input | v0.2.0 | v0.2.1 | `bzip2 -9` | v0.2.0 / v0.2.1 | `bzip2 -9` / v0.2.1 |
 |---|---|---|---|---|---|
-| text, 100 KiB | 8.97 | 4.63 | 5.48 | 1.94 | 1.18 |
-| Go binary, 23.6 MB | 2368 | 1193 | 1164 | 1.98 | 0.975 |
-| text tar, 17.0 MB | 1563 | 513 | 1067 | 3.05 | 2.08 |
-| random, 8 MiB | 714 | 523 | 559 | 1.37 | 1.07 |
-| equal bytes, 8 MiB | 44.0 | 23.5 | 49.9 | 1.87 | 2.12 |
-| period 2, 8 MiB | 721 | 141 | 879 | 5.11 | 6.24 |
-| Fibonacci word, 8 MiB | 1092 | 184 | 1295 | 5.93 | 7.03 |
+| text, 100 KiB | 8.91 | 4.57 | 5.40 | 1.95 | 1.18 |
+| Go binary, 23.6 MB | 2433 | 1195 | 1152 | 2.04 | 0.964 |
+| text tar, 17.0 MB | 1566 | 514 | 1077 | 3.05 | 2.10 |
+| random, 8 MiB | 696 | 520 | 557 | 1.34 | 1.07 |
+| equal bytes, 8 MiB | 44.3 | 23.3 | 49.1 | 1.90 | 2.11 |
+| period 2, 8 MiB | 742 | 141 | 891 | 5.24 | 6.30 |
+| Fibonacci word, 8 MiB | 1089 | 183 | 1306 | 5.95 | 7.13 |
 
 It is faster than `bzip2 -9` on every input above except the Go binary, where it
-runs at 0.975 of its speed: still slightly slower, and reported as such.
+runs at 0.964 of its speed: still slightly slower, and reported as such. The
+v0.2.1 release notes give 1.98 and 0.975 for the Go binary from an earlier run
+that did not record its processor; the table above is a rerun that did.
 
 ## What it does not do {#limits}
 
