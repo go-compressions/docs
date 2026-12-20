@@ -9,6 +9,9 @@ A pure-Go **LZO1X** codec and **lzop (`.lzo`) container** reader and writer,
 written from a published prose description of the byte stream: liblzo2 is
 GPL-2.0 and this module is BSD-3-Clause, so no liblzo2 code was read, ported or
 adapted. Since **v0.5.0** it compresses as well as decompresses.
+**v0.5.1** reads lzop files up to 2.5× faster (2.5× on an executable, 2.3× on
+Go sources, no change on stored blocks); the format and the API are
+unchanged.
 [Repository →](https://github.com/go-compressions/lzo)
 
 ## Compress {#compress}
@@ -29,6 +32,21 @@ probe, M2/M3/M4 matches and literal runs. Its blocks decode with `Decompress`,
 - **`MaxCompressedLen(n)`** is the worst-case block size, `n + n/16 + 67`, or
   `-1` when that does not fit an `int`. Size a buffer with it once and
   `Compress` never reallocates.
+
+**What v0.5.1 changed.** `Compress` hashes into a 12-bit table (16 KiB, which
+stays in the L1 cache) instead of a 14-bit one, and skips through incompressible
+data faster. Measured through the lzop `Writer`, in the library, on one core of
+a Ryzen 9 7950X:
+
+| input | v0.5.0 | v0.5.1 | speed | ratio |
+|---|---|---|---|---|
+| x86-64 executable, 17.3 MB | 52.7 ms | 43.8 ms | 1.20× | 1.834 → 1.838 |
+| tar of Go sources | 63.9 ms | 62.5 ms | 1.02× | 3.879 → 3.809 (ratio 1.8 % lower: the output is larger) |
+
+The output of `Compress` therefore **differs from v0.5.0's**, byte for byte. It is
+still valid LZO1X and every decoder reads it, but do not compare or hash
+compressed blocks across versions. On Go sources the writer is barely faster and
+its output is slightly larger: the cost there is per match, not per byte.
 
 ## The lzop container {#writer}
 
@@ -53,7 +71,7 @@ use a block above 256 KiB only for readers that are not lzop. Writing after
 
 ## An example {#example}
 
-Compiled and run against v0.5.0:
+Compiled and run against v0.5.1:
 
 ```go
 package main
@@ -111,6 +129,22 @@ lzop container round trip ok: 11000 bytes
 `DecodeBlock` (v0.4.0) decodes into your own buffer, at about 1.7× `liblzo2`
 single-core **on text**; it is the LZO decoder
 behind btrfs and squashfs.
+
+**The lzop `Reader` uses it since v0.5.1.** Before, `NewReader` decoded every
+block with the instrumented reference decoder, which is now kept only as the
+test oracle. Every refusal is unchanged: the same corrupt, truncated, oversized
+and checksum errors. Reading the streams the `Writer` produces
+(`BenchmarkReader`, in the library, one core of a Ryzen 9 7950X, median of 5
+interleaved rounds):
+
+| input | v0.5.0 | v0.5.1 | speed |
+|---|---|---|---|
+| x86-64 executable, 17.3 MB | 30.3 ms (571 MB/s) | 12.2 ms (1415 MB/s) | 2.5× |
+| Go sources | 42.6 ms (788 MB/s) | 18.4 ms (1824 MB/s) | 2.3× |
+| random data (stored blocks) | 0.86 ms | 0.87 ms | no change |
+
+These are times in the library, not process times. Decoding on arm64 was not
+measured for the `Reader`.
 
 Input-driven allocations are bounded, and each limit belongs to one API:
 
