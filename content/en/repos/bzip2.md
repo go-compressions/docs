@@ -82,7 +82,7 @@ compression profile. No input is slow any more: eight MiB of one byte, of period
 255, or of a Fibonacci word, compress in 23 to 185 ms.
 
 Compression time against v0.2.0 and against the reference `bzip2 -9` 1.0.8,
-medians of interleaved rounds (7, or 21 for the first two rows) on one
+medians of 7 interleaved rounds on one
 exclusive core (two hardware threads) of a shared build host, Go 1.27.5,
 1-minute load 7 to 9. A second copy of the new code, run as a control, stayed
 within 7 %. Times in ms:
@@ -110,6 +110,7 @@ unchanged by v0.2.1:
 | Go binary, 23.6 MB | +2.8 % |
 | text tar, 17.0 MB | +5.6 % |
 | text, 100 KiB | +2.7 % |
+| English-like text, 106 KB | **+13.9 %** (13 123 bytes where `bzip2 -9` writes 11 526) |
 | random bytes | -0.14 % |
 
 The reason is named rather than hidden: bzip2 may use up to **six** Huffman

@@ -9,7 +9,8 @@ A pure-Go **LZO1X** codec and **lzop (`.lzo`) container** reader and writer,
 written from a published prose description of the byte stream: liblzo2 is
 GPL-2.0 and this module is BSD-3-Clause, so no liblzo2 code was read, ported or
 adapted. Since **v0.5.0** it compresses as well as decompresses.
-**v0.5.1** reads lzop files about 2.5× faster; the format and the API are
+**v0.5.1** reads lzop files up to 2.5× faster (2.5× on an executable, 2.3× on
+Go sources, no change on stored blocks); the format and the API are
 unchanged.
 [Repository →](https://github.com/go-compressions/lzo)
 
@@ -40,7 +41,7 @@ a Ryzen 9 7950X:
 | input | v0.5.0 | v0.5.1 | speed | ratio |
 |---|---|---|---|---|
 | x86-64 executable, 17.3 MB | 52.7 ms | 43.8 ms | 1.20× | 1.834 → 1.838 |
-| tar of Go sources | 63.9 ms | 62.5 ms | 1.02× | 3.879 → 3.809 (1.8 % smaller) |
+| tar of Go sources | 63.9 ms | 62.5 ms | 1.02× | 3.879 → 3.809 (ratio 1.8 % lower: the output is larger) |
 
 The output of `Compress` therefore **differs from v0.5.0's**, byte for byte. It is
 still valid LZO1X and every decoder reads it, but do not compare or hash
