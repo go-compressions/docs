@@ -3,8 +3,6 @@ title: "blake3"
 weight: 100
 ---
 
-# blake3 {#blake3}
-
 [![CI](https://github.com/go-compressions/blake3/actions/workflows/ci.yml/badge.svg)](https://github.com/go-compressions/blake3/actions/workflows/ci.yml)
 ![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 

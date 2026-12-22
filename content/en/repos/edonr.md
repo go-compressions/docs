@@ -3,8 +3,6 @@ title: "edonr"
 weight: 120
 ---
 
-# edonr {#edonr}
-
 A pure-Go implementation of the **Edon-R′ 512** hash function, the function
 behind the OpenZFS `checksum=edonr` property, with the keyed (salted) form ZFS
 computes for a pool that has a checksum salt. BSD-3-Clause, a **clean-room**

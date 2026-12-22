@@ -3,8 +3,6 @@ title: "xz"
 weight: 70
 ---
 
-# xz {#xz}
-
 [![CI](https://github.com/go-compressions/xz/actions/workflows/ci.yml/badge.svg)](https://github.com/go-compressions/xz/actions/workflows/ci.yml)
 ![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 

@@ -3,8 +3,6 @@ title: "lzfse"
 weight: 50
 ---
 
-# lzfse {#lzfse}
-
 [![CI](https://github.com/go-compressions/lzfse/actions/workflows/ci.yml/badge.svg)](https://github.com/go-compressions/lzfse/actions/workflows/ci.yml)
 ![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 

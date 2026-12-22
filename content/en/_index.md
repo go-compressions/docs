@@ -1,9 +1,8 @@
 ---
-title: "Home"
+title: "go-compressions documentation"
+linkTitle: "Home"
 weight: 10
 ---
-
-# go-compressions documentation {#go-compressions-documentation}
 
 **Pure-Go byte-stream transformation primitives** — lossless compression codecs
 and content-addressable hash functions, sitting at the same layer of the stack:

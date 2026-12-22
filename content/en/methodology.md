@@ -1,9 +1,8 @@
 ---
-title: "Methodology"
+title: "Methodology — the validation toolkit"
+linkTitle: "Methodology"
 weight: 20
 ---
-
-# Methodology — the validation toolkit {#methodology-the-validation-toolkit}
 
 A codec or hash is not "done" because it round-trips on one input and is fast on
 one machine. In go-compressions it is done when it is **proven compatible** with

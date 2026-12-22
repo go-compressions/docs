@@ -3,8 +3,6 @@ title: "skein"
 weight: 130
 ---
 
-# skein {#skein}
-
 Pure-Go **Skein-512** (Skein 1.3), with key (MAC) pre-processing and any output
 length. It is a port of the OpenZFS implementation (Doug Whiting, public
 domain), and exists so that ZFS pool checksums (`checksum=skein`, Skein-512-256
