@@ -64,6 +64,16 @@ jobs:
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "documented ${documented}: documentation version ${version}"
 
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.3'
+
+      # "Created on … by …" (params.page.history): the creation data of each
+      # page comes from git, through the theme's cmd/pagehistory. It refuses a
+      # shallow clone, which is why the checkout above fetches everything.
+      - name: Page history
+        run: go run github.com/tannevaled/hextra/cmd/pagehistory@v0.21.0 > data/pagehistory.json
+
       # --panicOnWarning: a relref to a page that is not there, a deprecated
       # setting or a template warning fails the build rather than scrolling by.
       - name: Build
