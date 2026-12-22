@@ -156,10 +156,12 @@ few KiB, trees dominating), each decoded by one reader reset per stream. AMD Ryz
 | `NewReader` (ours, raw deflate) | ~243 | 14.4 | 0 |
 | `compress/flate` | ~120 | 29.1 | 27311 |
 
-On large streams (512 KiB, same host, `NewReader` against `compress/flate`):
-`text` 1.50 against 0.35 GiB/s, `json` 3.4–4.0 against 0.80–0.94, `binary` 1.50
-against 0.62. **`repetitive` is the exception: 6.5–6.8 against 9.0–9.5 GiB/s
-(0.72×)**, a gap being worked on.
+On large streams (512 KiB, same host, `NewReader` against `compress/flate`,
+v0.4.1): `text` 1.45 against 0.35 GiB/s, `json` 3.4–4.0 against 0.80–0.94,
+`binary` 1.50 against 0.62, `repetitive` **9.8–10.3 against 8.3–9.2 GiB/s
+(~1.17×)**. v0.4.1 copies long matches with doubling `copy()` calls: +53 % on
+`repetitive`, which was 0.72× `compress/flate` in v0.4.0, at the cost of about
+3 % on `text` (a code-layout effect: it remains with the new path disabled).
 
 Reproduce: `go test -run=^$ -bench=SmallStreams -cpu 1 . ./zlib`
 (`BenchmarkSmallStreams` in `reset_test.go` and `zlib/zlib_test.go`); add
@@ -180,13 +182,13 @@ come from `BenchmarkDecode` in `bench_test.go`.
   runs at 2.5 to 3 times klauspost/compress and close to libdeflate and zlib
   (table above). The streaming `NewReader` and the `zlib` reader run about twice
   as fast as the standard library on small streams, slightly ahead of C zlib,
-  with no allocation per stream; on highly repetitive data they are still slower
-  (0.72×).
+  with no allocation per stream; since v0.4.1 they are also ahead on highly
+  repetitive data (~1.17×).
 
 In short: **correctness-first and wire-compatible; competitive encode on text,
 libdeflate-class whole-buffer decode, streaming decode about twice the standard
-library's.** The encoder on `binary` and `json` at the default level, and the
-streaming decoder on highly repetitive data, are still slower than `compress/flate`;
+library's.** The encoder on `binary` and `json` at the default level is still
+slower than `compress/flate`;
 the value here is a clean, fully-tested, SIMD-`matchlen` DEFLATE that
 interoperates with it exactly.
 
