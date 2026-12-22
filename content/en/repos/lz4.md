@@ -3,8 +3,6 @@ title: "lz4"
 weight: 40
 ---
 
-# lz4 {#lz4}
-
 A clean pure-Go implementation of the **LZ4 block format** —
 `CompressBlock` / `DecompressBlock` — wire-compatible with the reference and
 cross-checked against `pierrec/lz4`, plus (v0.7.0) the standard **`.lz4` frame**

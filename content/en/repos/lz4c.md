@@ -3,8 +3,6 @@ title: "lz4c"
 weight: 70
 ---
 
-# lz4c {#lz4c}
-
 [![CI](https://github.com/go-compressions/lz4c/actions/workflows/ci.yml/badge.svg)](https://github.com/go-compressions/lz4c/actions/workflows/ci.yml)
 ![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 

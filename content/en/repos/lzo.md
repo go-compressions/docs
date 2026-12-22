@@ -3,8 +3,6 @@ title: "lzo"
 weight: 45
 ---
 
-# lzo {#lzo}
-
 A pure-Go **LZO1X** codec and **lzop (`.lzo`) container** reader and writer,
 written from a published prose description of the byte stream: liblzo2 is
 GPL-2.0 and this module is BSD-3-Clause, so no liblzo2 code was read, ported or

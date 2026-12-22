@@ -3,8 +3,6 @@ title: "Contributing"
 weight: 120
 ---
 
-# Contributing {#contributing}
-
 go-compressions follows the same conventions as the author's other Go
 organizations.
 

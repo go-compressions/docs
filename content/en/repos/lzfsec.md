@@ -3,8 +3,6 @@ title: "lzfsec"
 weight: 80
 ---
 
-# lzfsec {#lzfsec}
-
 [![CI](https://github.com/go-compressions/lzfsec/actions/workflows/ci.yml/badge.svg)](https://github.com/go-compressions/lzfsec/actions/workflows/ci.yml)
 ![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 

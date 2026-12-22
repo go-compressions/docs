@@ -3,8 +3,6 @@ title: "bzip2"
 weight: 47
 ---
 
-# bzip2 {#bzip2}
-
 The **encoder** Go's standard library does not have: `compress/bzip2` only
 reads. Pure Go, `CGO_ENABLED=0`, builds for every target Go builds for. There is
 no decoder here on purpose; use the standard library's.

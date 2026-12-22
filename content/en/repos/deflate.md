@@ -3,8 +3,6 @@ title: "deflate"
 weight: 60
 ---
 
-# deflate {#deflate}
-
 Pure-Go (`CGO=0`) implementation of the **DEFLATE** compressed data format
 ([RFC 1951](https://www.rfc-editor.org/rfc/rfc1951)) — both the encoder
 (*deflate*) and the decoder (*inflate*). The DEFLATE bit stream is the payload

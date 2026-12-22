@@ -3,8 +3,6 @@ title: "b3sum"
 weight: 110
 ---
 
-# b3sum {#b3sum}
-
 [![CI](https://github.com/go-compressions/b3sum/actions/workflows/ci.yml/badge.svg)](https://github.com/go-compressions/b3sum/actions/workflows/ci.yml)
 ![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 
