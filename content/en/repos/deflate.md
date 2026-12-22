@@ -156,12 +156,15 @@ few KiB, trees dominating), each decoded by one reader reset per stream. AMD Ryz
 | `NewReader` (ours, raw deflate) | ~243 | 14.4 | 0 |
 | `compress/flate` | ~120 | 29.1 | 27311 |
 
-On large streams (512 KiB, same host, `NewReader` against `compress/flate`,
-v0.4.1): `text` 1.45 against 0.35 GiB/s, `json` 3.4–4.0 against 0.80–0.94,
-`binary` 1.50 against 0.62, `repetitive` **9.8–10.3 against 8.3–9.2 GiB/s
-(~1.17×)**. v0.4.1 copies long matches with doubling `copy()` calls: +53 % on
-`repetitive`, which was 0.72× `compress/flate` in v0.4.0, at the cost of about
-3 % on `text` (a code-layout effect: it remains with the new path disabled).
+On large streams (512 KiB, same host, `NewReader` against `compress/flate`):
+`text` 1.44 against 0.35 GiB/s, `json` 3.4–4.0 against 0.80–0.94, `binary` 1.50
+against 0.62, `repetitive` **9.8–10.3 against 8.3–9.2 GiB/s (~1.15×)**. The
+`repetitive` pair and our `text` figure were measured for v0.4.1
+([deflate#26](https://github.com/go-compressions/deflate/pull/26)); the others
+come from v0.4.0 runs. v0.4.1 copies long matches with doubling `copy()` calls:
++53 % on `repetitive`, which was 0.72× `compress/flate` in v0.4.0, at the cost of
+about 3 % on `text` — probably a code-layout effect (it remains with the new path
+disabled), not proven.
 
 Reproduce: `go test -run=^$ -bench=SmallStreams -cpu 1 . ./zlib`
 (`BenchmarkSmallStreams` in `reset_test.go` and `zlib/zlib_test.go`); add
@@ -183,7 +186,7 @@ come from `BenchmarkDecode` in `bench_test.go`.
   (table above). The streaming `NewReader` and the `zlib` reader run about twice
   as fast as the standard library on small streams, slightly ahead of C zlib,
   with no allocation per stream; since v0.4.1 they are also ahead on highly
-  repetitive data (~1.17×).
+  repetitive data (~1.15×).
 
 In short: **correctness-first and wire-compatible; competitive encode on text,
 libdeflate-class whole-buffer decode, streaming decode about twice the standard
