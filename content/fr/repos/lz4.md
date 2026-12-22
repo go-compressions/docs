@@ -19,7 +19,7 @@ out, _ := lz4.DecompressBlock(c, len(src))
 
 ### État de compresseur réutilisable {#compressor-state}
 
-Depuis la v0.6.0, `CompressBlock` allouait et mettait à zéro une table de correspondances de 256 KiB à chaque appel : 264,470 B
+Avant la v0.6.0, `CompressBlock` allouait et mettait à zéro une table de correspondances de 256 KiB à chaque appel : 264 470 B
 et 2 allocations pour un bloc de 4 KiB. Il emprunte désormais un état réutilisable à un pool
 (1 allocation, le résultat). Pour posséder l'état, ou pour compresser dans votre propre
 tampon :
