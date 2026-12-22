@@ -19,7 +19,10 @@ title: "go-compressions docs"
 
 # themes/hextra is the tannevaled/hextra fork, pinned at a release tag as a
 # submodule: upstream Hextra plus opt-in features (partial menu items, combos,
-# related-sites menu, page subtitle and history, darkreaderLock).
+# related-sites menu, page subtitle and history, darkreaderLock). The page is
+# responsive full width by default (tannevaled/hextra v0.25.0, #41;
+# params.page.width normal|wide is the opt-out, deliberately not set here), and
+# a wide table scrolls inside its own box rather than pushing the page sideways.
 theme: hextra
 
 defaultContentLanguage: en
@@ -80,8 +83,6 @@ params:
     enable: true
     displayCopyright: false
     displayPoweredBy: false
-  page:
-    width: normal
   editURL:
     enable: true
     base: "https://github.com/go-compressions/docs/edit/main/content"
