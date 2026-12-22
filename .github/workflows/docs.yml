@@ -72,7 +72,9 @@ jobs:
       # page comes from git, through the theme's cmd/pagehistory. It refuses a
       # shallow clone, which is why the checkout above fetches everything.
       - name: Page history
-        run: go run github.com/tannevaled/hextra/cmd/pagehistory@v0.21.0 > data/pagehistory.json
+        run: |
+          mkdir -p data
+          go run github.com/tannevaled/hextra/cmd/pagehistory@v0.21.0 > data/pagehistory.json
 
       # --panicOnWarning: a relref to a page that is not there, a deprecated
       # setting or a template warning fails the build rather than scrolling by.
