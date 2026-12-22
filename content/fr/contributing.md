@@ -57,8 +57,9 @@ de l'auteur.
 
 ## Documentation {#documentation}
 
-Ce site est construit avec MkDocs Material et versionné avec
-[mike](https://github.com/jimporter/mike) ; voir le
+Ce site est construit avec Hugo et notre
+[fork de Hextra](https://github.com/tannevaled/hextra), et publié par version avec
+`pagespublish` ; voir le
 [README du dépôt docs](https://github.com/go-compressions/docs) pour l'aperçu local
 et les commandes de publication. La page d'accueil de l'organisation se trouve dans
 [go-compressions.github.io](https://github.com/go-compressions/go-compressions.github.io)

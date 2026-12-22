@@ -7,8 +7,9 @@ weight: 10
 **Pure-Go byte-stream transformation primitives** — lossless compression codecs
 and content-addressable hash functions, sitting at the same layer of the stack:
 allocation-aware, zero-copy-friendly transforms that turn a byte stream into
-another, smaller or fingerprinted, byte stream. **Three compression codecs
-(LZ4, LZFSE/LZVN, DEFLATE), a BLAKE3 hash, and their reference CLIs.**
+another, smaller or fingerprinted, byte stream. **Six compression codecs
+(LZ4, LZFSE/LZVN, DEFLATE, bzip2, xz, LZO), three hash functions (BLAKE3, EdonR, Skein), and
+their reference CLIs.**
 
 Everything here is **pure Go, `CGO_ENABLED=0`, multi-arch**. Codecs are
 fuzz-tested against the upstream reference implementations they are

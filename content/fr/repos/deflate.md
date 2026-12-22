@@ -118,7 +118,7 @@ est mieux).
 
 ### Encodage (ce paquet contre `compress/flate`) {#encode-this-package-vs-compressflate}
 
-| corpus | level | ours MB/s | `flate` MB/s | ours vs `flate` | ratio ours | ratio `flate` |
+| corpus | niveau | MB/s ici | MB/s `flate` | ici vs `flate` | taux ici | taux `flate` |
 |---|---|--:|--:|--:|--:|--:|
 | text       | default | 18.2 | 16.9 | **1.08×** | 0.203  | 0.205  |
 | text       | best    | 17.2 | 11.5 | **1.49×** | 0.203  | 0.202  |
@@ -132,7 +132,7 @@ est mieux).
 Apple M4 Max, un seul cœur, blocs de 128 KiB, MB/s de sortie, en décodant les
 mêmes flux (`l3` et `l9` sont les niveaux qui les ont compressés) :
 
-| corpus | ours | klauspost | libdeflate | zlib |
+| corpus | ce paquet | klauspost | libdeflate | zlib |
 |---|--:|--:|--:|--:|
 | synth-l3  | 1435 | 522 | 1714 | 1604 |
 | synth-l9  | 1596 | 543 | 1414 | 1735 |
@@ -155,7 +155,7 @@ dizaines d'octets à quelques KiB, les arbres dominant), chacun décodé par un
 lecteur réinitialisé à chaque flux. AMD Ryzen 9 7950X, un cœur (`-cpu 1`), six
 tours entrelacés :
 
-| decoder | MiB/s | ms per 4000 streams | allocs per 4000 streams |
+| décodeur | MiB/s | ms pour 4000 flux | allocs pour 4000 flux |
 |---|--:|--:|--:|
 | `zlib` (ours) | ~228 | 15.3 | 0 |
 | C zlib 1.3.1 | ~213 | 16.4 | — |
@@ -164,16 +164,16 @@ tours entrelacés :
 | `compress/flate` | ~120 | 29.1 | 27311 |
 
 Sur de grands flux (512 KiB, même machine, `NewReader` contre `compress/flate`) :
-`text` 1.62 contre 0.35 GiB/s, `json` 3.6 contre 0.80–0.94, `binary` 1.53 contre
-0.62, `repetitive` **10.3 contre 8.3–9.2 GiB/s (~1.15×)**. Nos chiffres ont été
+`text` 1,62 contre 0,35 GiB/s, `json` 3,6 contre 0,80–0,94, `binary` 1,53 contre
+0,62, `repetitive` **10,3 contre 8,3–9,2 GiB/s (~1,15×)**. Nos chiffres ont été
 mesurés pour la v0.4.2
 ([deflate#28](https://github.com/go-compressions/deflate/pull/28)), ceux de
 `compress/flate` lors d'exécutions antérieures. La v0.4.1 copie les longues
 correspondances par appels à `copy()` à doublement : +53 % sur `repetitive`, qui
-valait 0.72× `compress/flate` en v0.4.0. La v0.4.2 retire la plupart des
+valait 0,72× `compress/flate` en v0.4.0. La v0.4.2 retire la plupart des
 vérifications de bornes de la boucle de décodage rapide (sa condition prouve déjà
 les marges ; la boucle indexe désormais des vues de tableau de taille fixe) :
-par rapport à la v0.4.1, `text` −11 % de temps, `json` −8 %, `binary` −2.5 %,
+par rapport à la v0.4.1, `text` −11 % de temps, `json` −8 %, `binary` −2,5 %,
 `repetitive` inchangé, deux tours entrelacés contre un clone propre de l'étiquette.
 
 Pour reproduire : `go test -run=^$ -bench=SmallStreams -cpu 1 . ./zlib`
@@ -184,16 +184,16 @@ de 512 KiB proviennent de `BenchmarkDecode` dans `bench_test.go`.
 ## Verdict honnête {#honest-verdict}
 
 - **L'encodage donne un tableau contrasté, pas une victoire générale.** Plus
-  rapide sur `text` (1.08× par défaut, **1.49× au meilleur niveau**) et sur `json`
-  au meilleur niveau (**2.14×**, car le `BestCompression` de `flate` paie une
+  rapide sur `text` (1,08× par défaut, **1,49× au meilleur niveau**) et sur `json`
+  au meilleur niveau (**2,14×**, car le `BestCompression` de `flate` paie une
   recherche paresseuse exhaustive), à ratio pratiquement égal sur `text`. **Plus
-  lent sur `binary` (0.72×), `repetitive` (0.87×) et `json` au niveau par défaut
-  (0.79×)** — en gros, de la parité à un léger retard sur un corpus mixte. Il
+  lent sur `binary` (0,72×), `repetitive` (0,87×) et `json` au niveau par défaut
+  (0,79×)** — en gros, de la parité à un léger retard sur un corpus mixte. Il
   **alloue aussi beaucoup plus par opération (~390–400 contre ~27)** — tampons de
   fréquences/codes/jetons par bloc, le point le plus clair restant à optimiser.
 - **Le décodage sur tampon entier est rapide.** Depuis la v0.2.0, `Inflate`,
   `InflateLimit` et `InflatePrefix` utilisent un décodeur de style libdeflate qui
-  tourne de 2.5 à 3 fois plus vite que klauspost/compress et proche de libdeflate
+  tourne de 2,5 à 3 fois plus vite que klauspost/compress et proche de libdeflate
   et de zlib (tableau ci-dessus). Le `NewReader` en flux et le lecteur `zlib`
   vont environ deux fois plus vite que la bibliothèque standard sur de petits
   flux, légèrement devant le zlib en C, sans allocation par flux ; depuis la

@@ -54,7 +54,7 @@ go build ./cmd/lzfsec        # or: task build
 `task test` rapporte **100 % de couverture des instructions** (`cover.out`) sur les quatre
 sous-paquets :
 
-| Package                     | Rôle                                |
+| Paquet                      | Rôle                                |
 | --------------------------- | ----------------------------------- |
 | `cmd/lzfsec`                | `main` et commande racine cobra     |
 | `cmd/lzfsec/compress`       | sous-commande `compress`            |

@@ -88,7 +88,7 @@ d'un AMD Ryzen 9 7950X, Go 1.27.5, charge à 1 minute d'environ 7. Une seconde
 copie du nouveau code, exécutée comme témoin, est restée à moins de 7 %. Temps en
 ms :
 
-| input | v0.2.0 | v0.2.1 | `bzip2 -9` | v0.2.0 / v0.2.1 | `bzip2 -9` / v0.2.1 |
+| entrée | v0.2.0 | v0.2.1 | `bzip2 -9` | v0.2.0 / v0.2.1 | `bzip2 -9` / v0.2.1 |
 |---|---|---|---|---|---|
 | text, 100 KiB | 8.91 | 4.57 | 5.40 | 1.95 | 1.18 |
 | Go binary, 23.6 MB | 2433 | 1195 | 1152 | 2.04 | 0.964 |
@@ -99,7 +99,7 @@ ms :
 | Fibonacci word, 8 MiB | 1089 | 183 | 1306 | 5.95 | 7.13 |
 
 Elle est plus rapide que `bzip2 -9` sur toutes les entrées ci-dessus, sauf le
-binaire Go, où elle atteint 0.964 de sa vitesse : encore légèrement plus lente, et
+binaire Go, où elle atteint 0,964 de sa vitesse : encore légèrement plus lente, et
 signalée comme telle. Les notes de version de la v0.2.1 donnent 1.98 et 0.975
 pour le binaire Go, d'après une exécution antérieure qui n'avait pas consigné son
 processeur ; le tableau ci-dessus provient d'une nouvelle exécution qui l'a fait.
@@ -109,7 +109,7 @@ processeur ; le tableau ci-dessus provient d'une nouvelle exécution qui l'a fai
 **Un encodeur plus rapide n'est pas un encodeur plus compact.** L'écart de taille
 avec `bzip2 -9` n'est pas modifié par la v0.2.1 :
 
-| input | size against `bzip2 -9` |
+| entrée | taille vs `bzip2 -9` |
 |---|---|
 | Go binary, 23.6 MB | +2.8 % |
 | text tar, 17.0 MB | +5.6 % |

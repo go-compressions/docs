@@ -43,7 +43,7 @@ languages:
     weight: 2
     title: "Documentation go-compressions"
     params:
-      description: "Primitives de transformation de flux d'octets en Go pur — codecs de compression sans perte (LZ4, LZFSE/LZVN, DEFLATE, bzip2, xz, LZO) et fonctions de hachage adressables par le contenu (BLAKE3, b3sum). Attentif aux allocations, multi-architecture, zéro cgo, 100 % de couverture de tests."
+      description: "Primitives de transformation de flux d'octets en Go pur — codecs de compression sans perte (LZ4, LZFSE/LZVN, DEFLATE, bzip2, xz, LZO) et fonctions de hachage adressables par le contenu (BLAKE3, EdonR, Skein). Attentif aux allocations, multi-architecture, zéro cgo, 100 % de couverture de tests."
 
 menu:
   main:
@@ -116,7 +116,7 @@ params:
   # points /docs/latest/ at it. "main" stays published as the development build.
   docs:
     version: "main"
-  description: "Pure-Go byte-stream transformation primitives — lossless compression codecs (LZ4, LZFSE/LZVN) and content-addressable hash functions (BLAKE3, b3sum). Allocation-aware, multi-arch, zero-cgo, 100% test coverage."
+  description: "Pure-Go byte-stream transformation primitives — lossless compression codecs (LZ4, LZFSE/LZVN, DEFLATE, bzip2, xz, LZO) and content-addressable hash functions (BLAKE3, EdonR, Skein). Allocation-aware, multi-arch, zero-cgo, 100% test coverage."
   versions:
     # The version selector and banner call "main" the development version.
     development: "main"

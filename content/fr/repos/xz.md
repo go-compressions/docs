@@ -131,7 +131,7 @@ contrôle réservés donnent `ErrUnsupported`.
 - Un encodeur LZMA au niveau des symboles dans les tests atteint tous les chemins du décodeur, valides ou
   non ; troncature de chaque préfixe ; inversions de bits ; tests de bombes sous `ulimit -v`.
 - `FuzzXZ`, `FuzzLZMA`, `FuzzLZMA2`, différentiel contre `ulikunitz/xz` lorsque les deux
-  décodent : 6.83 M, 3.76 M et 5.96 M exécutions en 100 s chacun, aucun plantage.
+  décodent : 6,83 M, 3,76 M et 5,96 M exécutions en 100 s chacun, aucun plantage.
 - **100 % de couverture des instructions**, contrôlée sur amd64, arm64, windows, 386 et — via
   des binaires de test sous QEMU — riscv64, ppc64le, s390x et loong64.
 

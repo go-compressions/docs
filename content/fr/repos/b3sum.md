@@ -7,7 +7,7 @@ weight: 110
 ![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 
 `b3sum` en Go pur, **sans cgo** — affiche et vérifie les sommes de contrôle **BLAKE3** de fichiers
-et de stdin. La sortie est compatible avec le `b3sum` de référence
+et de stdin. La sortie est compatible avec celle de l'outil de référence
 [`b3sum`](https://github.com/BLAKE3-team/BLAKE3) : `<hex>  <name>`. Un seul
 binaire statique, sans chaîne d'outils C. Construit sur
 [go-compressions/blake3](https://github.com/go-compressions/blake3).
@@ -68,7 +68,7 @@ Hachage d'un fichier de 1 GiB (Apple Silicon, cache de pages chaud) :
 | scalaire (blake3 ≤ v0.3.0) | ~0.51 s | ~2.0 GB/s | 1.0× |
 | **SIMD (blake3 ≥ v0.4.0, par défaut)** | **~0.34 s** | **~3.0 GB/s** | **~1.5×** |
 
-Le noyau sous-jacent par bloc est ~3–4× plus rapide que le scalaire ; b3sum de bout en bout
+Le noyau sous-jacent par segment (*chunk*) est ~3–4× plus rapide que le scalaire ; b3sum de bout en bout
 gagne moins à cause des E/S fichier et du hachage de l'arbre/des nœuds parents. Aucun drapeau nécessaire.
 
 ### Alternative : build archsimd {#alternative-archsimd-build}

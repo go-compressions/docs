@@ -36,7 +36,7 @@ entrées plus grandes sont émises sous forme de blocs LZFSE (en-têtes V1/V2 +
 flux codés en FSE). `Decompress` gère tous les nombres magiques de bloc que la
 référence d'Apple émet :
 
-| Magic  | Bytes | Meaning                            |
+| Magique | Octets | Signification                     |
 | ------ | ----- | ---------------------------------- |
 | `bvx-` | `2D…` | Données non compressées (passage direct) |
 | `bvx1` | `31…` | LZFSE V1 (table de fréquences non compressée) |
@@ -65,15 +65,15 @@ compilée en `-O3` (sa version la plus rapide), chronométré en mémoire sur le
 corpus Silesia.
 
 - **Ratio — à parité.** La taille compressée suit celle d'Apple à ~1–3 % près sur
-  des données réelles (p. ex. dickens 0.391 contre 0.379, samba 0.240 contre
-  0.241, nci 0.099 contre 0.096) ; au même niveau sur les entrées synthétiques.
+  des données réelles (p. ex. dickens 0,391 contre 0,379, samba 0,240 contre
+  0,241, nci 0,099 contre 0,096) ; au même niveau sur les entrées synthétiques.
 - **Décodage — désormais proche.** Deux passes de travail sur le chemin de
   décodage (copie en bloc tenant compte du chevauchement + recharge FSE par mots,
   puis une boucle LMD à écriture indexée avec copies courtes fixes de 16 octets
   et tampon de travail réutilisé par bloc, 2026-06-24) ont rendu le décodage
-  **1.1–1.6× plus rapide** que le décodeur précédent et ont réduit l'écart avec la
-  référence C `-O3` d'Apple de **~2–3×** à **~1.6–2.1×** — les fichiers réels se
-  décodent désormais à ~½–0.6× de la référence (dickens 611 contre 1281 MB/s).
+  **1,1–1,6× plus rapide** que le décodeur précédent et ont réduit l'écart avec la
+  référence C `-O3` d'Apple de **~2–3×** à **~1,6–2,1×** — les fichiers réels se
+  décodent désormais à ~½–0,6× de la référence (dickens 611 contre 1281 MB/s).
 - **Vitesse de compression — toujours en retard.** L'encodage tourne à environ
   ¼–⅓ de la référence (dickens 33 contre 124 MB/s) ; le chercheur de
   correspondances est la prochaine cible.

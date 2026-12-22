@@ -70,7 +70,7 @@ go build ./cmd/lz4c        # or: task build
 `task test` rapporte **100% de couverture des instructions** sur les trois
 paquets :
 
-| Package                    | Role                                  |
+| Paquet                     | Rôle                                  |
 | -------------------------- | ------------------------------------- |
 | `cmd/lz4c`                 | `main` et la commande racine cobra    |
 | `cmd/lz4c/lz4io`           | encadrement du conteneur sur les blocs LZ4 |

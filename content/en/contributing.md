@@ -57,8 +57,9 @@ organizations.
 
 ## Documentation {#documentation}
 
-This site is built with MkDocs Material and versioned with
-[mike](https://github.com/jimporter/mike); see the
+This site is built with Hugo and our
+[Hextra fork](https://github.com/tannevaled/hextra), and published per version with
+`pagespublish`; see the
 [docs repo README](https://github.com/go-compressions/docs) for local preview
 and release commands. The organization landing page lives in
 [go-compressions.github.io](https://github.com/go-compressions/go-compressions.github.io)

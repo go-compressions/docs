@@ -45,7 +45,7 @@ la justesse :
   1.27+) et s'active à la demande derrière `GOEXPERIMENT=simd`.
 - Les optimisations en Go pur qui ne demandent **aucun** assembleur sont appliquées en premier :
   `blake3` intègre la permutation de message de chaque ronde dans une table de correspondance et hache
-  des blocs indépendants sur tous les cœurs ; `lz4` utilise un hachage de 6 octets, une sonde à 3 positions
+  des segments (*chunks*) indépendants sur tous les cœurs ; `lz4` utilise un hachage de 6 octets, une sonde à 3 positions
   et une correspondance paresseuse.
 
 Là où le SIMD ne se justifie **pas** — p. ex. l'étape de codage entropique d'un
@@ -107,7 +107,7 @@ d'exécutions **natives**, pas de l'émulation :
 
 ## 5. 100 % de couverture des instructions, imposée par une barrière de CI {#5-100-statement-coverage-enforced-as-a-ci-gate}
 
-Chaque dépôt impose **100 % de couverture des instructions Go** en CI — la compilation échoue en dessous de
+Chaque dépôt impose **100 % de couverture des instructions Go** en CI — le job de CI échoue en dessous de
 100 %. Des tests forcés exercent **chaque branche de répartition** (chaque chemin SIMD et le repli
 scalaire) directement sur l'exécuteur natif, quel que soit le choix que le processeur à l'exécution
 ferait autrement, de sorte qu'aucune branche n'échappe à la mesure.

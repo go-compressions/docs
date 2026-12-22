@@ -41,17 +41,17 @@ Deux optimisations s'appliquent sans aucun assembleur, sur chaque `GOARCH` :
   intégrée dans une table de correspondance `[7][16]` à l'initialisation, de sorte que la fonction de compression
   indexe directement le message d'origine au lieu de permuter physiquement un tableau de
   16 mots six fois par bloc.
-- **Hachage one-shot multicœur** — l'arbre de blocs de BLAKE3 rend les valeurs de chaînage
-  de chaque bloc indépendantes ; `Sum256`/`Sum512` les calculent donc sur tous les cœurs du processeur
-  (`runtime.NumCPU()`) ; la fusion peu coûteuse de l'arbre en `O(chunks)` reste séquentielle.
-  Les entrées de moins de 16 blocs (16 KiB) sont hachées en ligne pour éviter le surcoût des goroutines.
+- **Hachage one-shot multicœur** — l'arbre de segments (*chunk tree*) de BLAKE3 rend les valeurs de chaînage
+  de chaque segment indépendantes ; `Sum256`/`Sum512` les calculent donc sur tous les cœurs du processeur
+  (`runtime.NumCPU()`) ; la fusion peu coûteuse de l'arbre en `O(segments)` reste séquentielle.
+  Les entrées de moins de 16 segments (16 KiB) sont hachées en ligne pour éviter le surcoût des goroutines.
   Le résultat est identique octet pour octet à celui du `Hasher` en flux.
 
 Débit représentatif sur une machine à 16 cœurs (`Sum256`) :
 
 | Entrée | Ce paquet | Notes |
 | --- | --- | --- |
-| 2 KiB | ~0.35 GB/s | un seul bloc — chemin scalaire uniquement |
+| 2 KiB | ~0.35 GB/s | un seul segment — chemin scalaire uniquement |
 | 64 KiB | ~0.9 GB/s | le parallélisme entre en jeu |
 | 1 MiB | ~1.8 GB/s | |
 | 16 MiB | ~2.1 GB/s | évolue avec les cœurs |
@@ -88,9 +88,9 @@ Un second chemin SIMD, activable à la demande, utilise les intrinsèques expér
 [`simd/archsimd`](https://pkg.go.dev/simd/archsimd) de Go (toujours du Go pur —
 pas de `.s`). Il ne compile que sous `GOEXPERIMENT=simd` :
 
-- **AVX2 amd64** (`blake3_simd_amd64.go`, Go 1.26+) hache **8 blocs complets à
-  la fois**, un bloc par voie de 256 bits.
-- **NEON arm64** (`blake3_simd_arm64.go`, Go 1.27+) hache **4 blocs par voie**
+- **AVX2 amd64** (`blake3_simd_amd64.go`, Go 1.26+) hache **8 segments complets à
+  la fois**, un segment par voie de 256 bits.
+- **NEON arm64** (`blake3_simd_arm64.go`, Go 1.27+) hache **4 segments par voie**
   (`Uint32x4`).
 
 ```sh
@@ -102,12 +102,12 @@ sur un Apple M4 Max (NEON) :
 
 | entrée | scalaire | archsimd NEON | Δ |
 | --- | --- | --- | --- |
-| 2 KiB | 337 MB/s | 335 MB/s | égalité (un seul bloc — pas de SIMD) |
+| 2 KiB | 337 MB/s | 335 MB/s | égalité (un seul segment — pas de SIMD) |
 | 64 KiB | 841 MB/s | 841 MB/s | égalité (repli scalaire) |
 | 1 MiB | 1791 MB/s | 2452 MB/s | **+37%** |
 | 16 MiB | 2350 MB/s | 3297 MB/s | **+40%** |
 
-Le noyau ne bascule en SIMD qu'à partir d'au moins `NumCPU` lots de blocs
+Le noyau ne bascule en SIMD qu'à partir d'au moins `NumCPU` lots de segments
 (point de croisement mesuré : le scalaire gagne à 64 KiB, NEON gagne à partir de 80 KiB — juste à
 lots ≈ NumCPU), de sorte que la version SIMD n'est jamais plus lente que le scalaire, quelle que soit la taille.
 
