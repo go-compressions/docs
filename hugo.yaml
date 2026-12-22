@@ -28,11 +28,51 @@ theme: hextra
 defaultContentLanguage: en
 defaultContentLanguageInSubdir: false
 
+# English is the default language and stays at the root of each version
+# (/docs/<version>/…); French lives under /docs/<version>/fr/…. Both trees hold
+# the same pages with the same heading ids, so an anchor means the same in both.
+# No flag: a language is not a country (params.languageSwitch.flags below).
 languages:
   en:
     label: "English"
     contentDir: content/en
     weight: 1
+  fr:
+    label: "Français"
+    contentDir: content/fr
+    weight: 2
+    title: "Documentation go-compressions"
+    params:
+      description: "Primitives de transformation de flux d'octets en Go pur — codecs de compression sans perte (LZ4, LZFSE/LZVN, DEFLATE, bzip2, xz, LZO) et fonctions de hachage adressables par le contenu (BLAKE3, EdonR, Skein). Attentif aux allocations, multi-architecture, zéro cgo, 100 % de couverture de tests."
+
+menu:
+  main:
+    # Navbar, left to right: version, language, theme, search, sources.
+    - name: Version
+      weight: 3
+      params:
+        type: partial
+        partial: components/version-select.html
+    - name: Language
+      weight: 4
+      params:
+        type: language-switch
+        combo: true
+        label: true
+    - name: Theme
+      weight: 5
+      params:
+        type: theme-toggle
+        combo: true
+    - name: Search
+      weight: 6
+      params:
+        type: search
+    - name: GitHub
+      url: https://github.com/go-compressions
+      weight: 7
+      params:
+        icon: github
 
 enableRobotsTXT: true
 # Git history dates every page: "Last updated on" at the foot of each one.
@@ -70,19 +110,62 @@ cascade:
       type: docs
 
 params:
+  # Versioning policy: "main" while this repository has no release. A release
+  # of THIS repository (tag vX.Y.Z via ghrelease) first sets docs.version to
+  # that tag; the docs workflow then publishes /docs/X.Y/ and pagespublish
+  # points /docs/latest/ at it. "main" stays published as the development build.
   docs:
     version: "main"
-  description: "Pure-Go byte-stream transformation primitives — lossless compression codecs (LZ4, LZFSE/LZVN) and content-addressable hash functions (BLAKE3, b3sum). Allocation-aware, multi-arch, zero-cgo, 100% test coverage."
+  description: "Pure-Go byte-stream transformation primitives — lossless compression codecs (LZ4, LZFSE/LZVN, DEFLATE, bzip2, xz, LZO) and content-addressable hash functions (BLAKE3, EdonR, Skein). Allocation-aware, multi-arch, zero-cgo, 100% test coverage."
+  versions:
+    # The version selector and banner call "main" the development version.
+    development: "main"
+  languageSwitch:
+    location: navbar
+    flags: false
   navbar:
     displayTitle: true
-    displayLogo: false
+    displayLogo: true
+    logo:
+      path: assets/logo.svg
+      dark: assets/logo.svg
+      width: 32
+      height: 32
+      # Related sites, from the chevron beside the title.
+      menu:
+        - name: go-compressions
+          url: https://go-compressions.github.io/
+          logo: assets/logo.svg
   theme:
     default: system
-    displayToggle: true
+    # The theme toggle is in the navbar (menu above), not at the sidebar foot.
+    displayToggle: false
+    darkreaderLock: true
   footer:
     enable: true
     displayCopyright: false
     displayPoweredBy: false
+  displayUpdatedDate: true
+  toc:
+    displayTags: true
+  page:
+    displayDescription: true
+    # "Created on … by …" at the foot of each page, from data/pagehistory.json
+    # (written by the build with the theme's cmd/pagehistory; needs the full
+    # git history).
+    history: true
+  highlight:
+    copy:
+      enable: true
+      display: hover
+  search:
+    enable: true
+    type: flexsearch
+    flexsearch:
+      index: content
+      tokenize: forward
+  # ⛔ The theme appends the language directory itself (en/…, fr/…), so the
+  # base ends at /content.
   editURL:
     enable: true
     base: "https://github.com/go-compressions/docs/edit/main/content"

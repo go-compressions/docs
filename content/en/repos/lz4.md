@@ -19,7 +19,7 @@ out, _ := lz4.DecompressBlock(c, len(src))
 
 ### Reusable compressor state {#compressor-state}
 
-Since v0.6.0, `CompressBlock` used to allocate and zero a 256 KiB match table per call: 264,470 B
+Before v0.6.0, `CompressBlock` used to allocate and zero a 256 KiB match table per call: 264,470 B
 and 2 allocations for a 4 KiB block. It now borrows a reusable state from a pool
 (1 allocation, the result). To own the state, or to compress into your own
 buffer:
