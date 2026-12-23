@@ -1,5 +1,5 @@
 ---
-title: "Content-addressable hashes"
+title: "Compressors and hashes"
 weight: 90
 ---
 
