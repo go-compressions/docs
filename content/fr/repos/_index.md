@@ -1,4 +1,4 @@
 ---
-title: "Hachages adressables par le contenu"
+title: "Compresseurs et hachages"
 weight: 90
 ---
