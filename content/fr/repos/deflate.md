@@ -69,6 +69,51 @@ fait libdeflate.
 suspendu ; après qu'une collecte a vidé le `sync.Pool` interne, le flux suivant
 peut allouer une fois pour le remplir de nouveau.
 
+Depuis la v0.5.0, toute erreur de flux mal formé correspond aussi à
+`deflate.ErrCorrupt` avec `errors.Is`, erreurs d'en-tête et de somme de contrôle
+zlib comprises. Un flux tronqué (`io.ErrUnexpectedEOF`), une erreur de la
+source, `ErrTooLarge` et `zlib.ErrDictionary` n'y correspondent pas.
+
+### Un lecteur plus petit (v0.5.0) {#smaller-reader}
+
+`NewReader` décode à travers des tampons mis en commun d'environ 370 Kio. Un
+programme qui compte sa mémoire peut choisir la taille du bloc de sortie :
+
+```go
+r := deflate.NewReaderSize(src, 32<<10)
+zr, err := zlib.NewReaderSize(src, 32<<10) // la forme zlib retourne aussi une erreur
+need := deflate.ReaderFootprint(32 << 10)  // octets de tas retenus par le lecteur
+```
+
+La taille est bornée entre `MinOutChunk` (4 Kio) et `DefaultOutChunk`
+(256 Kio). Les tampons appartiennent au lecteur : `Reset` les garde et n'alloue
+rien.
+
+| outChunk | `ReaderFootprint` | `zlib.ReaderFootprint` |
+| --- | ---: | ---: |
+| 4 Kio | 57344 | 57424 |
+| 32 Kio | 98304 | 98384 |
+| 256 Kio | 327680 | 327760 |
+
+Ces chiffres valent pour les plateformes 64 bits et sont vérifiés par les tests
+contre le tas mesuré. Ils excluent la source, et deux cas retiennent davantage :
+un `io.ByteReader` nu (ni positionnable ni prêteur de tampon avec `Peek`) est
+décodé par le décodeur bit à bit, et le lecteur zlib enveloppe une source sans
+`ReadByte` dans un `bufio.Reader` de 4 Kio, qui peut lire au-delà du flux.
+
+Un petit bloc coûte de la vitesse sur les flux plus longs que lui. Temps de
+décodage de `NewReaderSize(r, 32<<10)` face à `NewReader`, en réutilisant un
+lecteur (linux/amd64, Ryzen 9 7950X, un cœur, ABBA entrelacé, n=12, au
+2026-12-24) :
+
+| entrée | 256 Kio (défaut) | 32 Kio | écart |
+| --- | ---: | ---: | ---: |
+| 4000 objets de type git (zlib) | 15,15 ms | 15,04 ms | pas d'écart significatif |
+| texte 512 Kio | 304,5 µs | 314,7 µs | +3,4 % |
+| json 512 Kio | 138,5 µs | 151,1 µs | +9,1 % |
+| binaire 512 Kio | 319,9 µs | 329,0 µs | +2,8 % |
+| répétitif 512 Kio | 49,87 µs | 57,29 µs | +14,9 % |
+
 ## Fonctionnement {#how-it-works}
 
 **Décodeur sur tampon entier (v0.2.0).** `Inflate`, `InflateLimit` et
