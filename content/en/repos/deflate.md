@@ -93,10 +93,10 @@ The buffers are the reader's own: `Reset` keeps them and allocates nothing.
 | 256 KiB | 327680 | 327760 |
 
 The figures are for 64-bit platforms and are checked against the measured heap
-by the tests. They exclude the source, and two cases hold more: a bare
-`io.ByteReader` (neither seekable nor lending a buffer with `Peek`) is decoded
-by the bit-serial decoder, and the zlib reader wraps a source without
-`ReadByte` in a 4 KiB `bufio.Reader`, which may read past the stream.
+by the tests. They exclude the source. A bare `io.ByteReader` (neither seekable
+nor lending a buffer with `Peek`) is within them too since v0.5.1. One case
+holds more: the zlib reader wraps a source without `ReadByte` in a 4 KiB
+`bufio.Reader`, which may read past the stream.
 
 A small chunk costs speed on streams longer than the chunk. Decode time of
 `NewReaderSize(r, 32<<10)` against `NewReader`, reusing one reader
