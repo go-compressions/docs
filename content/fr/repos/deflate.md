@@ -65,6 +65,10 @@ lorsque le bloc le lit ensuite avec la valeur de bit 1, ceux-ci s'arrêtent sur
 une erreur de corruption alors que ce paquet décode le symbole isolé, comme le
 fait libdeflate.
 
+« N'alloue rien » est vérifié par `testing.AllocsPerRun` avec le ramasse-miettes
+suspendu ; après qu'une collecte a vidé le `sync.Pool` interne, le flux suivant
+peut allouer une fois pour le remplir de nouveau.
+
 Depuis la v0.5.0, toute erreur de flux mal formé correspond aussi à
 `deflate.ErrCorrupt` avec `errors.Is`, erreurs d'en-tête et de somme de contrôle
 zlib comprises. Un flux tronqué (`io.ErrUnexpectedEOF`), une erreur de la
@@ -76,7 +80,8 @@ source, `ErrTooLarge` et `zlib.ErrDictionary` n'y correspondent pas.
 programme qui compte sa mémoire peut choisir la taille du bloc de sortie :
 
 ```go
-r := deflate.NewReaderSize(src, 32<<10)    // de même pour zlib.NewReaderSize
+r := deflate.NewReaderSize(src, 32<<10)
+zr, err := zlib.NewReaderSize(src, 32<<10) // la forme zlib retourne aussi une erreur
 need := deflate.ReaderFootprint(32 << 10)  // octets de tas retenus par le lecteur
 ```
 
@@ -108,10 +113,6 @@ lecteur (linux/amd64, Ryzen 9 7950X, un cœur, ABBA entrelacé, n=12, au
 | json 512 Kio | 138,5 µs | 151,1 µs | +9,1 % |
 | binaire 512 Kio | 319,9 µs | 329,0 µs | +2,8 % |
 | répétitif 512 Kio | 49,87 µs | 57,29 µs | +14,9 % |
-
-« N'alloue rien » est vérifié par `testing.AllocsPerRun` avec le ramasse-miettes
-suspendu ; après qu'une collecte a vidé le `sync.Pool` interne, le flux suivant
-peut allouer une fois pour le remplir de nouveau.
 
 ## Fonctionnement {#how-it-works}
 

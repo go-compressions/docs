@@ -63,6 +63,10 @@ length-1 codeword is accepted by all three, but when the block later reads it wi
 the bit value 1, they stop with a corruption error while this package decodes the
 lone symbol, as libdeflate does.
 
+"Allocates nothing" is asserted by `testing.AllocsPerRun` with the garbage
+collector held off; after a collection empties the internal `sync.Pool`, the
+next stream may allocate once to refill it.
+
 Since v0.5.0 every malformed-stream error also matches `deflate.ErrCorrupt` with
 `errors.Is`, the zlib header and checksum errors included. A truncated stream
 (`io.ErrUnexpectedEOF`), an error from the source, `ErrTooLarge` and
@@ -74,7 +78,8 @@ Since v0.5.0 every malformed-stream error also matches `deflate.ErrCorrupt` with
 accounts for its memory can choose the output chunk instead:
 
 ```go
-r := deflate.NewReaderSize(src, 32<<10)    // zlib.NewReaderSize likewise
+r := deflate.NewReaderSize(src, 32<<10)
+zr, err := zlib.NewReaderSize(src, 32<<10) // the zlib form also returns an error
 need := deflate.ReaderFootprint(32 << 10)  // bytes of heap the reader holds
 ```
 
@@ -105,10 +110,6 @@ A small chunk costs speed on streams longer than the chunk. Decode time of
 | 512 KiB json | 138.5 µs | 151.1 µs | +9.1 % |
 | 512 KiB binary | 319.9 µs | 329.0 µs | +2.8 % |
 | 512 KiB repetitive | 49.87 µs | 57.29 µs | +14.9 % |
-
-"Allocates nothing" is asserted by `testing.AllocsPerRun` with the garbage
-collector held off; after a collection empties the internal `sync.Pool`, the
-next stream may allocate once to refill it.
 
 ## How it works {#how-it-works}
 
