@@ -96,9 +96,9 @@ rien.
 | 256 Kio | 327680 | 327760 |
 
 Ces chiffres valent pour les plateformes 64 bits et sont vérifiés par les tests
-contre le tas mesuré. Ils excluent la source, et deux cas retiennent davantage :
-un `io.ByteReader` nu (ni positionnable ni prêteur de tampon avec `Peek`) est
-décodé par le décodeur bit à bit, et le lecteur zlib enveloppe une source sans
+contre le tas mesuré. Ils excluent la source. Un `io.ByteReader` nu (ni
+positionnable ni prêteur de tampon avec `Peek`) les respecte aussi depuis la
+v0.5.1. Un seul cas retient davantage : le lecteur zlib enveloppe une source sans
 `ReadByte` dans un `bufio.Reader` de 4 Kio, qui peut lire au-delà du flux.
 
 Un petit bloc coûte de la vitesse sur les flux plus longs que lui. Temps de
