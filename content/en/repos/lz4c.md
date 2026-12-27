@@ -45,9 +45,10 @@ lz4c -v -i big.bin -o big.bin.lz4
 
 ## Container format {#container-format}
 
-The `lz4` library exposes the LZ4 *block* codec only, which does not record the
-decompressed length. lz4c frames each block with a fixed 12-byte header so a
-stream is self-describing:
+lz4c uses the LZ4 *block* codec of the `lz4` library, and a block does not record
+its decompressed length. lz4c puts a fixed 12-byte header before each block so a
+stream is self-describing. This is not the standard `.lz4` frame, which the
+library reads and writes too ([standard frame]({{< relref "lz4.md#standard-frame" >}})):
 
 ```text
 magic   [4]byte  // "LZ4C"
