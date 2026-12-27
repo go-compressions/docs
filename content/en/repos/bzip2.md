@@ -30,11 +30,12 @@ io.Copy(dst, r)
 ```
 
 The reader checks the checksum of every block and of the stream. Streams written
-one after the other are read as one, as `bzip2 -d` does. A `Reader` reused through
-`Reset` allocates nothing per stream.
+one after the other are read as one, as `bzip2 -d` does. With `WithConcurrency(1)`,
+a `Reader` reused through `Reset` allocates nothing per stream.
 
-Invalid data is reported as a `StructuralError`. That type belongs to **this**
-package: `errors.As` with the type of `compress/bzip2` does not match it.
+Invalid data is reported as a `StructuralError`, and a truncated stream as
+`io.ErrUnexpectedEOF`. The `StructuralError` type belongs to **this** package:
+`errors.As` with the type of `compress/bzip2` does not match it.
 
 ### Exactly one stream {#single-stream}
 
@@ -140,8 +141,8 @@ single stream: 220000 bzip2 data invalid: data after the end of the stream
 
 ## Speed {#speed}
 
-All the figures below are medians of interleaved rounds with Go 1.27.5, on inputs
-compressed by, or compared with, `bzip2 -9` 1.0.8.
+All the figures below come from interleaved rounds with Go 1.27.5. The
+decompression figures are medians.
 
 **Decompression, one core** of an AMD Ryzen 9 7950X, in ms:
 
@@ -150,14 +151,15 @@ compressed by, or compared with, `bzip2 -9` 1.0.8.
 | Go binary, 17.3 MB | 544 | 283 | 1.92 |
 | text tar | 563 | 355 | 1.58 |
 
-**Decompression, six cores**, in ms:
+**Decompression, six cores** of the same processor, against the distribution's
+`bzip2`, `lbzip2` 2.5 and `pbzip2` 1.1.13, in ms:
 
 | input | this package | `bzip2` | `lbzip2` | `pbzip2` |
 |---|---|---|---|---|
 | Go binary | 57 | 448 | 75 | 439 |
 | text tar | 73 | 492 | 89 | 472 |
 
-**Compression, one core** of an AMD EPYC 7702, in ms:
+**Compression, one core** of an AMD EPYC 7702, against `bzip2` 1.0.8, in ms:
 
 | input | this package | `bzip2 -9` | `bzip2 -9` / this package |
 |---|---|---|---|
@@ -169,9 +171,11 @@ compressed by, or compared with, `bzip2 -9` 1.0.8.
 | Fibonacci word | 332 | 2142 | 6.45 |
 
 On the Go binary this encoder is slower than `bzip2 -9`, which is an open defect.
-`lbzip2` also compresses faster than this package: about 1.2 times on one core
-and 1.3 times on four, measured before v0.3.1 and not since. The block sort takes linear
-time on any input: it is SA-IS, adapted from Go's `index/suffixarray`.
+`lbzip2` compresses both files faster than this package: the text tar about 1.2
+times on one core and 1.3 times on four, the Go binary about 1.2 and 1.55 times.
+Those ratios were measured on the Ryzen before v0.3.1, and not since. The block
+sort takes linear time on any input: it is SA-IS, adapted from Go's
+`index/suffixarray`.
 
 ## Size {#size}
 

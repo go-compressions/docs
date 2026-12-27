@@ -30,11 +30,12 @@ io.Copy(dst, r)
 ```
 
 Le lecteur vérifie la somme de contrôle de chaque bloc et celle du flux. Des flux
-écrits l'un après l'autre sont lus comme un seul, comme le fait `bzip2 -d`. Un
-`Reader` réutilisé par `Reset` n'alloue rien par flux.
+écrits l'un après l'autre sont lus comme un seul, comme le fait `bzip2 -d`. Avec
+`WithConcurrency(1)`, un `Reader` réutilisé par `Reset` n'alloue rien par flux.
 
-Des données invalides sont signalées par une `StructuralError`. Ce type appartient
-à **ce** paquet : `errors.As` avec le type de `compress/bzip2` ne le reconnaît pas.
+Des données invalides sont signalées par une `StructuralError`, et un flux tronqué
+par `io.ErrUnexpectedEOF`. Le type `StructuralError` appartient à **ce** paquet :
+`errors.As` avec le type de `compress/bzip2` ne le reconnaît pas.
 
 ### Un seul flux, exactement {#single-stream}
 
@@ -142,8 +143,8 @@ single stream: 220000 bzip2 data invalid: data after the end of the stream
 
 ## Vitesse {#speed}
 
-Tous les chiffres ci-dessous sont des médianes de tours entrelacés avec Go 1.27.5,
-sur des entrées compressées par `bzip2 -9` 1.0.8 ou comparées à lui.
+Tous les chiffres ci-dessous viennent de tours entrelacés avec Go 1.27.5. Ceux de
+la décompression sont des médianes.
 
 **Décompression, un cœur** d'un AMD Ryzen 9 7950X, en ms :
 
@@ -152,14 +153,15 @@ sur des entrées compressées par `bzip2 -9` 1.0.8 ou comparées à lui.
 | binaire Go, 17,3 Mo | 544 | 283 | 1,92 |
 | tar de texte | 563 | 355 | 1,58 |
 
-**Décompression, six cœurs**, en ms :
+**Décompression, six cœurs** du même processeur, face au `bzip2` de la
+distribution, à `lbzip2` 2.5 et à `pbzip2` 1.1.13, en ms :
 
 | entrée | ce paquet | `bzip2` | `lbzip2` | `pbzip2` |
 |---|---|---|---|---|
 | binaire Go | 57 | 448 | 75 | 439 |
 | tar de texte | 73 | 492 | 89 | 472 |
 
-**Compression, un cœur** d'un AMD EPYC 7702, en ms :
+**Compression, un cœur** d'un AMD EPYC 7702, face à `bzip2` 1.0.8, en ms :
 
 | entrée | ce paquet | `bzip2 -9` | `bzip2 -9` / ce paquet |
 |---|---|---|---|
@@ -171,10 +173,11 @@ sur des entrées compressées par `bzip2 -9` 1.0.8 ou comparées à lui.
 | mot de Fibonacci | 332 | 2142 | 6,45 |
 
 Sur le binaire Go, cet encodeur est plus lent que `bzip2 -9` : c'est un défaut
-ouvert. `lbzip2` compresse aussi plus vite que ce paquet : environ 1,2 fois sur un
-cœur et 1,3 fois sur quatre, mesuré avant la v0.3.1 et pas depuis. Le tri de blocs
-prend un temps linéaire sur toute entrée : c'est SA-IS, adapté du
-`index/suffixarray` de Go.
+ouvert. `lbzip2` compresse les deux fichiers plus vite que ce paquet : le tar de
+texte environ 1,2 fois sur un cœur et 1,3 fois sur quatre, le binaire Go environ
+1,2 et 1,55 fois. Ces rapports ont été mesurés sur le Ryzen avant la v0.3.1, et
+pas depuis. Le tri de blocs prend un temps linéaire sur toute entrée : c'est
+SA-IS, adapté du `index/suffixarray` de Go.
 
 ## Taille {#size}
 
