@@ -133,7 +133,16 @@ f := lz4.CompressFrame(data)
 f = lz4.CompressFrameOptions(data, lz4.FrameOptions{ContentChecksum: true})
 out, err := lz4.DecompressFrame(f)             // up to 1 GiB
 out, err = lz4.DecompressFrameLimit(f, 64<<20) // ErrTooLarge past 64 MiB
+
+out, rest, err := lz4.DecompressOneFrame(f, 64<<20) // v0.8.0: the first frame only
 ```
+
+`DecompressFrame` appends the content of every frame it finds. Some readers stop
+after the first one, U-Boot among them. For a format that holds a single frame,
+use `DecompressOneFrame` (v0.8.0): it returns the content of the first frame and
+the bytes that follow, neither read nor counted against the limit. Refuse a
+`rest` that is not empty to accept one frame and nothing else. A skippable frame
+in first place is `ErrFrame`.
 
 `CompressFrame` is deterministic and writes **independent** blocks of up to
 4 MiB, the content size in the header, **no block or content checksum**, a
@@ -157,7 +166,7 @@ against `pierrec/lz4`'s frame code and against XXH32 vectors, and fuzzed.
 As of v0.4.0 every size taken from the input is bounded before anything is
 allocated from it. A block can expand 255:1, so `DecompressBlock` stops at
 `DefaultMaxOutput` (1 GiB) with `ErrTooLarge`; `DecompressBlockLimit` sets
-another ceiling; `DecompressFrameLimit` does the same for standard frames. Apple frames are bounded by `DefaultMaxBlock` (16 MiB), with
+another ceiling; `DecompressFrameLimit` and `DecompressOneFrame` do the same for standard frames. Apple frames are bounded by `DefaultMaxBlock` (16 MiB), with
 `DecompressAppleLimit` and `DecompressAppleStreamLimit` for other ceilings.
 
 ## License {#license}

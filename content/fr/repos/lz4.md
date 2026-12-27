@@ -133,7 +133,16 @@ f := lz4.CompressFrame(data)
 f = lz4.CompressFrameOptions(data, lz4.FrameOptions{ContentChecksum: true})
 out, err := lz4.DecompressFrame(f)             // up to 1 GiB
 out, err = lz4.DecompressFrameLimit(f, 64<<20) // ErrTooLarge past 64 MiB
+
+out, rest, err := lz4.DecompressOneFrame(f, 64<<20) // v0.8.0: the first frame only
 ```
+
+`DecompressFrame` met bout à bout le contenu de toutes les trames qu'il trouve.
+Certains lecteurs s'arrêtent après la première, dont U-Boot. Pour un format qui
+contient une seule trame, utilisez `DecompressOneFrame` (v0.8.0) : il rend le
+contenu de la première trame et les octets qui la suivent, ni lus ni comptés dans
+la limite. Refusez un `rest` non vide pour n'accepter qu'une trame et rien
+d'autre. Une trame ignorable en première position donne `ErrFrame`.
 
 `CompressFrame` est déterministe et écrit des blocs **indépendants** de jusqu'à
 4 MiB, la taille du contenu dans l'en-tête, **aucune somme de contrôle de bloc ni de contenu**, une
@@ -157,7 +166,7 @@ contre le code de trame de `pierrec/lz4` et contre des vecteurs XXH32, et soumis
 Depuis la v0.4.0, toute taille tirée de l'entrée est bornée avant que quoi que ce soit n'en soit
 alloué. Un bloc peut se dilater de 255:1, donc `DecompressBlock` s'arrête à
 `DefaultMaxOutput` (1 GiB) avec `ErrTooLarge` ; `DecompressBlockLimit` fixe
-un autre plafond ; `DecompressFrameLimit` fait de même pour les trames standard. Les trames Apple sont bornées par `DefaultMaxBlock` (16 MiB), avec
+un autre plafond ; `DecompressFrameLimit` et `DecompressOneFrame` font de même pour les trames standard. Les trames Apple sont bornées par `DefaultMaxBlock` (16 MiB), avec
 `DecompressAppleLimit` et `DecompressAppleStreamLimit` pour d'autres plafonds.
 
 ## Licence {#license}

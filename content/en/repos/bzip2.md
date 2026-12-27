@@ -3,11 +3,10 @@ title: "bzip2"
 weight: 47
 ---
 
-The **encoder** Go's standard library does not have: `compress/bzip2` only
-reads. Pure Go, `CGO_ENABLED=0`, builds for every target Go builds for. There is
-no decoder here on purpose; use the standard library's.
-**v0.2.1** compresses about 2 times faster than v0.2.0 on a Go binary and up to
-6 times on repetitive input. The API and the format are unchanged.
+A bzip2 **encoder and decoder** in pure Go: `CGO_ENABLED=0`, for every target Go
+builds for. The standard library's `compress/bzip2` only reads, on one core. This
+package also writes, reads 1.6 to 1.9 times faster than it on one core, and uses
+several cores in both directions.
 [Repository →](https://github.com/go-compressions/bzip2)
 
 ## Write {#write}
@@ -18,125 +17,194 @@ io.Copy(z, src)
 z.Close()                            // the stream is complete only after this returns
 ```
 
-`NewWriterLevel(w, 1..9)` sets the **block size**, 100 KiB to 900 KiB. It is not an
+`NewWriterLevel(w, 1..9)` sets the **block size**, 100 KB to 900 KB. It is not an
 effort setting: bzip2 does the same work either way, and a bigger block gives the
 transform more to find redundancy in.
 
+## Read {#read}
+
+```go
+r := bzip2.NewReader(src)
+defer r.Close()
+io.Copy(dst, r)
+```
+
+The reader checks the checksum of every block and of the stream. Streams written
+one after the other are read as one, as `bzip2 -d` does. With `WithConcurrency(1)`,
+a `Reader` reused through `Reset` allocates nothing per stream.
+
+Invalid data is reported as a `StructuralError`, and a truncated stream as
+`io.ErrUnexpectedEOF`. The `StructuralError` type belongs to **this** package:
+`errors.As` with the type of `compress/bzip2` does not match it.
+
+### Exactly one stream {#single-stream}
+
+Since v0.5.0, `WithSingleStream()` accepts one stream and nothing after it:
+
+```go
+r := bzip2.NewReaderOptions(src, bzip2.WithSingleStream())
+```
+
+Whatever follows gives a `StructuralError`, « data after the end of the stream »,
+once the bytes of the first stream have been returned. Use it for a format that
+holds a single stream and whose other readers stop there. Otherwise your program
+and those readers see different contents in the same file.
+
+## Several cores {#cores}
+
+```go
+z, err := bzip2.NewWriterOptions(w, bzip2.WithLevel(9), bzip2.WithConcurrency(4))
+r := bzip2.NewReaderOptions(src, bzip2.WithConcurrency(4))
+```
+
+The default is `runtime.GOMAXPROCS(0)`, capped at `MaxConcurrency` (64), and
+`WithConcurrency(1)` is the serial path. The compressed bytes are the same
+whatever the number. Call `Close` on a `Reader` you stop reading early: it ends
+its goroutines.
+
+More cores take more memory. For 24 MB of text at level 9, bytes allocated:
+
+| cores | compress | decompress |
+|---|---|---|
+| 1 | 15.7 MB | 3.7 MB |
+| 2 | 26.0 MB | 30.3 MB |
+| 4 | 43.5 MB | 41.8 MB |
+| 8 | 78.2 MB | 64.7 MB |
+
 ## An example {#example}
 
-Compiled and run against v0.2.1 (`compress/bzip2` reads the stream back and
-checks both checksums):
+Compiled and run against v0.5.0:
 
 ```go
 package main
 
 import (
 	"bytes"
-	"compress/bzip2"
+	stdbzip2 "compress/bzip2"
 	"fmt"
 	"io"
 	"log"
 
-	zip "github.com/go-compressions/bzip2"
+	"github.com/go-compressions/bzip2"
 )
 
 func main() {
 	src := bytes.Repeat([]byte("the quick brown fox jumps over the lazy dog\n"), 5000)
 
 	var out bytes.Buffer
-	z, err := zip.NewWriterLevel(&out, 9) // level 9 = 900 KiB blocks
+	z, err := bzip2.NewWriterLevel(&out, 9) // level 9 = 900 KB blocks
 	if err != nil {
 		log.Fatal(err)
 	}
-	if _, err := io.Copy(z, bytes.NewReader(src)); err != nil {
+	if _, err := z.Write(src); err != nil {
 		log.Fatal(err)
 	}
 	if err := z.Close(); err != nil { // the stream is complete only after this returns
 		log.Fatal(err)
 	}
-	n := out.Len()
+	one := out.Bytes()
 
-	// compress/bzip2 only reads; it checks both checksums.
-	got, err := io.ReadAll(bzip2.NewReader(&out))
-	if err != nil || !bytes.Equal(got, src) {
-		log.Fatal("round trip failed: ", err)
+	// The standard library reads it back, and so does this package.
+	std, err := io.ReadAll(stdbzip2.NewReader(bytes.NewReader(one)))
+	if err != nil || !bytes.Equal(std, src) {
+		log.Fatal("compress/bzip2: ", err)
 	}
-	fmt.Println("bzip2:", len(src), "->", n, "bytes, read back by compress/bzip2")
+	r := bzip2.NewReader(bytes.NewReader(one))
+	defer r.Close()
+	got, err := io.ReadAll(r)
+	if err != nil || !bytes.Equal(got, src) {
+		log.Fatal("bzip2: ", err)
+	}
+	fmt.Println(len(src), "->", len(one), "bytes, read back by both decoders")
+
+	// Two streams, one after the other: appended by default, refused on request.
+	two := append(bytes.Clone(one), one...)
+	all := bzip2.NewReader(bytes.NewReader(two))
+	defer all.Close()
+	n, err := io.Copy(io.Discard, all)
+	fmt.Println("default:", n, err)
+
+	single := bzip2.NewReaderOptions(bytes.NewReader(two), bzip2.WithSingleStream())
+	defer single.Close()
+	n, err = io.Copy(io.Discard, single)
+	fmt.Println("single stream:", n, err)
 }
 ```
 
 Output:
 
 ```text
-bzip2: 220000 -> 183 bytes, read back by compress/bzip2
+220000 -> 209 bytes, read back by both decoders
+default: 440000 <nil>
+single stream: 220000 bzip2 data invalid: data after the end of the stream
 ```
 
-## What v0.2.1 changed {#speed}
+## Speed {#speed}
 
-The block sort is now **linear-time**: SA-IS applied to the block's least
-rotation, adapted from Go's `index/suffixarray` (BSD, see `LICENSE.go-sais`).
-It replaces the prefix-doubling sort, which took 76 % of the
-compression profile. No input is slow any more: eight MiB of one byte, of period 2, 7 or
-255, or of a Fibonacci word, compress in 23 to 185 ms.
+All the figures below come from interleaved rounds with Go 1.27.5. The
+decompression figures are medians.
 
-Compression time against v0.2.0 and against the reference `bzip2 -9` 1.0.8,
-medians of 7 interleaved rounds on one core (CPUs 0 and 16, two hardware
-threads) of an AMD Ryzen 9 7950X, Go 1.27.5, 1-minute load about 7. A second
-copy of the new code, run as a control, stayed within 7 %. Times in ms:
+**Decompression, one core** of an AMD Ryzen 9 7950X, in ms:
 
-| input | v0.2.0 | v0.2.1 | `bzip2 -9` | v0.2.0 / v0.2.1 | `bzip2 -9` / v0.2.1 |
-|---|---|---|---|---|---|
-| text, 100 KiB | 8.91 | 4.57 | 5.40 | 1.95 | 1.18 |
-| Go binary, 23.6 MB | 2433 | 1195 | 1152 | 2.04 | 0.964 |
-| text tar, 17.0 MB | 1566 | 514 | 1077 | 3.05 | 2.10 |
-| random, 8 MiB | 696 | 520 | 557 | 1.34 | 1.07 |
-| equal bytes, 8 MiB | 44.3 | 23.3 | 49.1 | 1.90 | 2.11 |
-| period 2, 8 MiB | 742 | 141 | 891 | 5.24 | 6.30 |
-| Fibonacci word, 8 MiB | 1089 | 183 | 1306 | 5.95 | 7.13 |
+| input | `compress/bzip2` | this package | ratio |
+|---|---|---|---|
+| Go binary, 17.3 MB | 544 | 283 | 1.92 |
+| text tar | 563 | 355 | 1.58 |
 
-It is faster than `bzip2 -9` on every input above except the Go binary, where it
-runs at 0.964 of its speed: still slightly slower, and reported as such. The
-v0.2.1 release notes give 1.98 and 0.975 for the Go binary from an earlier run
-that did not record its processor; the table above is a rerun that did.
+**Decompression, six cores** of the same processor, against the distribution's
+`bzip2`, `lbzip2` 2.5 and `pbzip2` 1.1.13, in ms:
 
-## What it does not do {#limits}
+| input | this package | `bzip2` | `lbzip2` | `pbzip2` |
+|---|---|---|---|---|
+| Go binary | 57 | 448 | 75 | 439 |
+| text tar | 73 | 492 | 89 | 472 |
 
-**The faster encoder is not a smaller one.** The size gap to `bzip2 -9` is
-unchanged by v0.2.1:
+**Compression, one core** of an AMD EPYC 7702, against `bzip2` 1.0.8, in ms:
 
-| input | size against `bzip2 -9` |
-|---|---|
-| Go binary, 23.6 MB | +2.8 % |
-| text tar, 17.0 MB | +5.6 % |
-| text, 100 KiB | +2.7 % |
-| English-like text, 106 KB | **+13.9 %** (13 123 bytes where `bzip2 -9` writes 11 526) |
-| random bytes | -0.14 % |
+| input | this package | `bzip2 -9` | `bzip2 -9` / this package |
+|---|---|---|---|
+| Go binary, 17.3 MB | 1410 | 1225 | **0.87** |
+| text tar, 33.6 MB | 2072 | 3108 | 1.50 |
+| random, 8 MiB | 895 | 982 | 1.10 |
+| equal bytes | 71.5 | 159.5 | 2.23 |
+| period 2 | 264 | 1605 | 6.07 |
+| Fibonacci word | 332 | 2142 | 6.45 |
 
-The reason is named rather than hidden: bzip2 may use up to **six** Huffman
-tables per block and spends several passes choosing which group of fifty symbols
-each codes best. This writer emits the **two** that the format requires as a
-minimum, identical, with every selector choosing the first. Table selection is
-the obvious next step; it costs time.
+On the Go binary this encoder is slower than `bzip2 -9`, which is an open defect.
+`lbzip2` compresses both files faster than this package: the text tar about 1.2
+times on one core and 1.3 times on four, the Go binary about 1.2 and 1.55 times.
+Those ratios were measured on the Ryzen before v0.3.1, and not since. The block
+sort takes linear time on any input: it is SA-IS, adapted from Go's
+`index/suffixarray`.
 
-- **Memory.** Bytes allocated while compressing fall from 545 to 61 MiB on the Go
-  binary and from 391 to 39 MiB on the tar. The sorter's buffers belong to the
-  `Writer` and are reused from block to block, so they stay allocated as long as
-  the `Writer` is reachable. The block buffer is `level * 100 KiB`, fixed by the
-  level and never grown.
-- **Output bytes.** The format is the same, and the output is byte-identical to
-  v0.2.0 on all the inputs above. On some periodic blocks, the 24-bit origin
-  pointer can name another, equal rotation: the compressed bytes then differ from
-  v0.2.0, with the same length and the same decoded data. This matters only if
-  you compare or hash compressed files across versions.
-- **Reading** is the standard library's `compress/bzip2`, out of scope here.
+## Size {#size}
+
+Since v0.3.1 each block uses two to six Huffman tables, as the reference does:
+
+| input | this package | `bzip2 -9` | difference |
+|---|---|---|---|
+| Go binary, 17.3 MB | 6 423 718 | 6 422 514 | +0.02 % |
+| text tar, 33.6 MB | 4 269 278 | 4 230 132 | +0.93 % |
+| random bytes | | | -0.05 % |
+
+## Differences from the other decoders {#limits}
+
+- **Bytes after the last stream** that are not a stream are an error here.
+  `bzip2 -dc` ignores them and exits 0.
+- **An incomplete Huffman code** is decoded here. `bzip2` refuses it.
+- **After a repeat count**, the previous byte is forgotten, as in the reference.
+  `compress/bzip2` keeps it, so the two decode `AAAA`, a count of 0, then `AAAA`
+  differently.
+- **Memory.** One serial `Reader` holds `level * 400 KB`, the level being the one
+  the stream declares.
 
 ## Tests {#tests}
 
-Every archive the tests produce is read back by two decoders this project did not
-write: `compress/bzip2`, and the reference `bzip2` binary under `bzip2 -t`, which
-verifies rather than merely parses. The old prefix-doubling sort stays in the
-tests as the oracle, and a fuzz target compares the two. 100 % statement
-coverage.
+What the encoder writes is read back by two decoders this project did not write:
+`compress/bzip2`, and the reference `bzip2` binary under `bzip2 -t`. Fuzz targets
+cover the round trip, the single-stream option, the parallel decoder against the
+serial one, and the decoder against `compress/bzip2`, with a second, simple
+decoder deciding when the two disagree. 100 % statement coverage.
 
 ## License {#license}
 

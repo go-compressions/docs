@@ -45,9 +45,11 @@ lz4c -v -i big.bin -o big.bin.lz4
 
 ## Format de conteneur {#container-format}
 
-La bibliothèque `lz4` n'expose que le codec de *bloc* LZ4, qui n'enregistre pas la
-longueur décompressée. lz4c encadre chaque bloc d'un en-tête fixe de 12 octets
-afin qu'un flux soit autodescriptif :
+lz4c utilise le codec de *bloc* LZ4 de la bibliothèque `lz4`, et un bloc
+n'enregistre pas sa longueur décompressée. lz4c place un en-tête fixe de 12 octets
+avant chaque bloc afin qu'un flux soit autodescriptif. Ce n'est pas la trame
+`.lz4` standard, que la bibliothèque sait aussi lire et écrire
+([trame standard]({{< relref "lz4.md#standard-frame" >}})) :
 
 ```text
 magic   [4]byte  // "LZ4C"
